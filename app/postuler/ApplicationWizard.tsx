@@ -1,0 +1,811 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { ReactNode } from "react";
+import type { Config } from "@/lib/types";
+
+type Lang = "fr" | "en";
+
+const GOLD = "#c9a24b";
+const display = { fontFamily: "var(--font-display), Georgia, serif" };
+
+// Contract §3 enums (exact values)
+const GENDER = [
+  { v: "male", fr: "Homme", en: "Man" },
+  { v: "female", fr: "Femme", en: "Woman" },
+];
+const MARITAL = [
+  { v: "single", fr: "Célibataire", en: "Single" },
+  { v: "divorced", fr: "Divorcé(e)", en: "Divorced" },
+  { v: "widowed", fr: "Veuf / Veuve", en: "Widowed" },
+];
+const LOOKING = [
+  { v: "marriage", fr: "Mariage", en: "Marriage" },
+  { v: "serious_relationship", fr: "Relation sérieuse", en: "Serious relationship" },
+];
+// ISO 3166-1 alpha-2 (contract §2)
+const COUNTRIES = [
+  "TG", "FR", "BE", "CA", "US", "GB", "DE", "CH", "IT", "ES", "NL",
+  "CI", "BJ", "GH", "NG", "BF", "SN", "GA", "CM", "ZA", "AE",
+];
+
+const fr = {
+  demo: "Mode démonstration : aucune donnée n'est envoyée.",
+  pageTitle: "Votre candidature",
+  stepNames: ["Profil", "Photos", "Vérification"],
+  s1Title: "Votre profil",
+  s1Sub: "Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».",
+  optional: "facultatif",
+  select: "Choisir…",
+  yes: "Oui",
+  no: "Non",
+  notSpecified: "Non précisé",
+  f_full_name: "Nom complet",
+  f_dob: "Date de naissance",
+  f_gender: "Genre",
+  f_nationality: "Nationalité",
+  nationalityValue: "Togolaise",
+  f_country: "Pays de résidence",
+  f_city: "Ville",
+  f_phone: "Téléphone",
+  phoneHint: "Format international, ex. +22890123456",
+  f_profession: "Profession",
+  f_marital: "Situation matrimoniale",
+  f_looking: "Je recherche",
+  f_age_min: "Âge minimum souhaité",
+  f_age_max: "Âge maximum souhaité",
+  f_children: "Avez-vous des enfants ?",
+  f_education: "Niveau d'études",
+  f_tiktok: "Nom d'utilisateur TikTok",
+  tiktokHint: "Vous devez suivre la page officielle TOGOLOVE sur TikTok. Notre équipe le vérifiera manuellement.",
+  tiktokLink: "Ouvrir la page TikTok TOGOLOVE",
+  next: "Continuer",
+  back: "Retour",
+  submit: "Envoyer ma candidature",
+  sending: "Envoi en cours…",
+  s2Title: (n: number) => `Ajoutez exactement ${n} photos`,
+  s2Sub: (mb: number) =>
+    `Seule notre équipe verra vos photos. Formats JPEG, PNG ou WebP, ${mb} Mo maximum, 600 px minimum.`,
+  slot: (i: number) => `Photo ${i}`,
+  add: "Ajouter",
+  remove: "Retirer",
+  counter: (c: number, n: number) => `${c} / ${n} photos`,
+  s3Title: "Vérifiez et envoyez",
+  s3Sub: "Relisez vos informations avant d'envoyer.",
+  s3Warn:
+    "Une fois envoyée, votre candidature ne pourra plus être modifiée. Notre équipe l'examinera et vous suivrez le résultat sur la page de statut.",
+  reviewPhotos: "Photos",
+  yearsOld: (a: number) => `${a} ans`,
+  eReq: "Ce champ est obligatoire.",
+  eName: "Entre 2 et 150 caractères.",
+  eDobInvalid: "Date invalide.",
+  eMinAge: (n: number) => `Vous devez avoir au moins ${n} ans.`,
+  eNat: "Seuls les Togolais peuvent postuler.",
+  ePhone: "Format international requis, ex. +22890123456.",
+  eTiktok: "2 à 50 caractères : lettres, chiffres, _ ou .",
+  eAgeMin: "L'âge minimum doit être d'au moins 18 ans.",
+  eAgeMax: "L'âge maximum doit être supérieur ou égal au minimum, et au plus 99.",
+  ePhotoType: "Format non accepté (JPEG, PNG ou WebP uniquement).",
+  ePhotoDim: "Photo trop petite : 600 px minimum sur le plus petit côté.",
+  ePhotoSize: (mb: number) => `Photo trop lourde (maximum ${mb} Mo).`,
+  ePhotoCount: (n: number) => `Veuillez ajouter exactement ${n} photos.`,
+};
+
+type Dict = typeof fr;
+
+const en: Dict = {
+  demo: "Demo mode: no data is sent.",
+  pageTitle: "Your application",
+  stepNames: ["Profile", "Photos", "Review"],
+  s1Title: "Your profile",
+  s1Sub: "All fields are required, except those marked “optional”.",
+  optional: "optional",
+  select: "Select…",
+  yes: "Yes",
+  no: "No",
+  notSpecified: "Not specified",
+  f_full_name: "Full name",
+  f_dob: "Date of birth",
+  f_gender: "Gender",
+  f_nationality: "Nationality",
+  nationalityValue: "Togolese",
+  f_country: "Country of residence",
+  f_city: "City",
+  f_phone: "Phone",
+  phoneHint: "International format, e.g. +22890123456",
+  f_profession: "Profession",
+  f_marital: "Marital status",
+  f_looking: "I am looking for",
+  f_age_min: "Minimum preferred age",
+  f_age_max: "Maximum preferred age",
+  f_children: "Do you have children?",
+  f_education: "Education level",
+  f_tiktok: "TikTok username",
+  tiktokHint: "You must follow the official TOGOLOVE page on TikTok. Our team will check this manually.",
+  tiktokLink: "Open the TOGOLOVE TikTok page",
+  next: "Continue",
+  back: "Back",
+  submit: "Submit my application",
+  sending: "Sending…",
+  s2Title: (n: number) => `Add exactly ${n} photos`,
+  s2Sub: (mb: number) =>
+    `Only our team will see your photos. JPEG, PNG or WebP, ${mb} MB maximum, 600 px minimum.`,
+  slot: (i: number) => `Photo ${i}`,
+  add: "Add",
+  remove: "Remove",
+  counter: (c: number, n: number) => `${c} / ${n} photos`,
+  s3Title: "Review and submit",
+  s3Sub: "Please check your information before submitting.",
+  s3Warn:
+    "Once submitted, your application can no longer be edited. Our team will review it and you can follow the result on the status page.",
+  reviewPhotos: "Photos",
+  yearsOld: (a: number) => `${a} years old`,
+  eReq: "This field is required.",
+  eName: "Between 2 and 150 characters.",
+  eDobInvalid: "Invalid date.",
+  eMinAge: (n: number) => `You must be at least ${n} years old.`,
+  eNat: "Only Togolese nationals can apply.",
+  ePhone: "International format required, e.g. +22890123456.",
+  eTiktok: "2 to 50 characters: letters, numbers, _ or .",
+  eAgeMin: "Minimum age must be at least 18.",
+  eAgeMax: "Maximum age must be greater than or equal to the minimum, and at most 99.",
+  ePhotoType: "Unsupported format (JPEG, PNG or WebP only).",
+  ePhotoDim: "Photo too small: 600 px minimum on the shortest side.",
+  ePhotoSize: (mb: number) => `Photo too large (maximum ${mb} MB).`,
+  ePhotoCount: (n: number) => `Please add exactly ${n} photos.`,
+};
+
+const T: Record<Lang, Dict> = { fr, en };
+
+// Field names = contract §7 (PUT /api/v1/application/profile)
+type Form = {
+  full_name: string;
+  date_of_birth: string;
+  gender: string;
+  nationality: string;
+  country_of_residence: string;
+  city: string;
+  phone: string;
+  profession: string;
+  marital_status: string;
+  looking_for: string;
+  preferred_age_min: string;
+  preferred_age_max: string;
+  has_children: string; // "" | "true" | "false"
+  education_level: string;
+  tiktok_username: string;
+};
+
+const EMPTY: Form = {
+  full_name: "",
+  date_of_birth: "",
+  gender: "",
+  nationality: "TG",
+  country_of_residence: "TG",
+  city: "",
+  phone: "",
+  profession: "",
+  marital_status: "",
+  looking_for: "",
+  preferred_age_min: "",
+  preferred_age_max: "",
+  has_children: "",
+  education_level: "",
+  tiktok_username: "",
+};
+
+type Errors = Record<string, string>;
+
+function calcAge(dob: string): number | null {
+  const d = new Date(dob + "T00:00:00");
+  if (isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+  return age;
+}
+
+function validateProfile(f: Form, cfg: Config, t: Dict): Errors {
+  const e: Errors = {};
+  const name = f.full_name.trim();
+  if (!name) e.full_name = t.eReq;
+  else if (name.length < 2 || name.length > 150) e.full_name = t.eName;
+
+  if (!f.date_of_birth) e.date_of_birth = t.eReq;
+  else {
+    const age = calcAge(f.date_of_birth);
+    if (age === null) e.date_of_birth = t.eDobInvalid;
+    else if (age < cfg.min_age) e.date_of_birth = t.eMinAge(cfg.min_age);
+  }
+
+  if (!GENDER.some((o) => o.v === f.gender)) e.gender = t.eReq;
+  if (f.nationality !== cfg.required_nationality) e.nationality = t.eNat;
+  if (!f.country_of_residence) e.country_of_residence = t.eReq;
+  if (!f.city.trim()) e.city = t.eReq;
+  if (!/^\+[1-9]\d{6,14}$/.test(f.phone.trim())) e.phone = t.ePhone;
+  if (!f.profession.trim()) e.profession = t.eReq;
+  if (!MARITAL.some((o) => o.v === f.marital_status)) e.marital_status = t.eReq;
+  if (!LOOKING.some((o) => o.v === f.looking_for)) e.looking_for = t.eReq;
+
+  const min = parseInt(f.preferred_age_min, 10);
+  const max = parseInt(f.preferred_age_max, 10);
+  if (isNaN(min) || min < 18) e.preferred_age_min = t.eAgeMin;
+  if (isNaN(max) || max > 99 || (!isNaN(min) && max < min)) e.preferred_age_max = t.eAgeMax;
+
+  const tiktok = f.tiktok_username.trim().replace(/^@/, "");
+  if (!/^[A-Za-z0-9_.]{2,50}$/.test(tiktok)) e.tiktok_username = t.eTiktok;
+
+  return e;
+}
+
+// Contract §7: jpeg/png/webp, max 5 MB, min 600px shortest side,
+// frontend compresses/resizes (max 1600px) before upload.
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("load"));
+    };
+    img.src = url;
+  });
+}
+
+async function processPhoto(
+  file: File,
+  maxMb: number,
+  t: Dict
+): Promise<{ url?: string; error?: string }> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return { error: t.ePhotoType };
+  }
+  let img: HTMLImageElement;
+  try {
+    img = await loadImage(file);
+  } catch {
+    return { error: t.ePhotoType };
+  }
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  if (Math.min(w, h) < 600) return { error: t.ePhotoDim };
+
+  const scale = Math.min(1, 1600 / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { error: t.ePhotoType };
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+  if (!blob) return { error: t.ePhotoType };
+  if (blob.size > maxMb * 1024 * 1024) return { error: t.ePhotoSize(maxMb) };
+  return { url: URL.createObjectURL(blob) };
+}
+
+function Field({
+  label,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-neutral-800">{label}</span>
+      {children}
+      {hint && !error && <span className="mt-1 block text-xs text-neutral-500">{hint}</span>}
+      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
+    </label>
+  );
+}
+
+const inp = (err?: string) =>
+  `w-full rounded-xl border bg-white px-4 py-3 text-[15px] outline-none transition focus:border-[#c9a24b] focus:ring-2 focus:ring-[#c9a24b]/30 ${
+    err ? "border-red-400" : "border-neutral-300"
+  }`;
+
+export default function ApplicationWizard({ lang, config }: { lang: Lang; config: Config }) {
+  const t = T[lang];
+  const router = useRouter();
+  const n = config.photos_required;
+
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [form, setForm] = useState<Form>(EMPTY);
+  const [errors, setErrors] = useState<Errors>({});
+  const [photos, setPhotos] = useState<(string | null)[]>(Array(n).fill(null));
+  const [photoErrors, setPhotoErrors] = useState<Record<number, string>>({});
+  const [photoStepError, setPhotoStepError] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const regionNames = new Intl.DisplayNames([lang], { type: "region" });
+  const lab = (arr: { v: string; fr: string; en: string }[], v: string) =>
+    arr.find((o) => o.v === v)?.[lang] ?? "-";
+
+  const today = new Date();
+  const maxDob = `${today.getFullYear() - config.min_age}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
+    today.getDate()
+  ).padStart(2, "0")}`;
+
+  const set = (k: keyof Form, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
+
+  const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+  const nextFromProfile = () => {
+    const e = validateProfile(form, config, t);
+    setErrors(e);
+    if (Object.keys(e).length === 0) {
+      setStep(2);
+      goTop();
+    }
+  };
+
+  const nextFromPhotos = () => {
+    if (photos.filter(Boolean).length !== n) {
+      setPhotoStepError(t.ePhotoCount(n));
+      return;
+    }
+    setPhotoStepError("");
+    setStep(3);
+    goTop();
+  };
+
+  const onPickPhoto = async (slot: number, file?: File) => {
+    if (!file) return;
+    setPhotoStepError("");
+    const res = await processPhoto(file, config.max_photo_size_mb, t);
+    if (res.error || !res.url) {
+      setPhotoErrors((p) => ({ ...p, [slot]: res.error ?? t.ePhotoType }));
+      return;
+    }
+    setPhotoErrors((p) => ({ ...p, [slot]: "" }));
+    setPhotos((prev) => {
+      const copy = [...prev];
+      if (copy[slot]) URL.revokeObjectURL(copy[slot] as string);
+      copy[slot] = res.url as string;
+      return copy;
+    });
+  };
+
+  const removePhoto = (slot: number) => {
+    setPhotos((prev) => {
+      const copy = [...prev];
+      if (copy[slot]) URL.revokeObjectURL(copy[slot] as string);
+      copy[slot] = null;
+      return copy;
+    });
+    setPhotoErrors((p) => ({ ...p, [slot]: "" }));
+  };
+
+  // DEMO: later this becomes
+  //   PUT  /api/v1/application/profile
+  //   POST /api/v1/application/photos   (one call per slot 1..5)
+  //   POST /api/v1/application/submit
+  const submit = async () => {
+    setSending(true);
+    await new Promise((r) => setTimeout(r, 900));
+        router.push(`/statut?lang=${lang}&status=pending`);
+  };
+
+  const age = calcAge(form.date_of_birth);
+
+  return (
+    <div className="min-h-screen bg-[#faf6ef] text-[#1c0f15]">
+      <div className="flex h-1.5 w-full">
+        <span className="flex-1 bg-[#006a4e]" />
+        <span className="flex-1 bg-[#ffce00]" />
+        <span className="flex-1 bg-[#d21034]" />
+      </div>
+
+      <header className="bg-[#12090d] text-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
+          <Link href={`/?lang=${lang}`} className="text-2xl tracking-[0.2em]" style={display}>
+            TOGO<span style={{ color: GOLD }}>LOVE</span>
+          </Link>
+          <div className="flex overflow-hidden rounded-full border border-white/25 text-xs">
+            <Link
+              href="/postuler?lang=fr"
+              className={`px-3 py-1.5 ${lang === "fr" ? "bg-[#c9a24b] font-semibold text-[#12090d]" : "text-white/80"}`}
+            >
+              FR
+            </Link>
+            <Link
+              href="/postuler?lang=en"
+              className={`px-3 py-1.5 ${lang === "en" ? "bg-[#c9a24b] font-semibold text-[#12090d]" : "text-white/80"}`}
+            >
+              EN
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-6 py-10">
+        <p className="mb-6 rounded-xl border border-[#c9a24b]/40 bg-[#c9a24b]/10 px-4 py-2 text-center text-xs text-neutral-700">
+          {t.demo}
+        </p>
+
+        <h1 className="mb-8 text-center text-3xl sm:text-4xl" style={display}>
+          {t.pageTitle}
+        </h1>
+
+        {/* Stepper */}
+        <ol className="mb-10 flex items-center justify-center gap-2 sm:gap-4">
+          {t.stepNames.map((name, i) => {
+            const num = i + 1;
+            const active = step === num;
+            const done = step > num;
+            return (
+              <li key={name} className="flex items-center gap-2 sm:gap-4">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold"
+                    style={{
+                      borderColor: GOLD,
+                      background: active || done ? GOLD : "transparent",
+                      color: active || done ? "#12090d" : GOLD,
+                    }}
+                  >
+                    {done ? "✓" : num}
+                  </span>
+                  <span className={`hidden text-sm sm:block ${active ? "font-semibold" : "text-neutral-500"}`}>
+                    {name}
+                  </span>
+                </div>
+                {num < 3 && <span className="h-px w-8 bg-[#c9a24b]/50 sm:w-14" />}
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="rounded-3xl border border-[#c9a24b]/30 bg-white p-6 shadow-xl shadow-black/5 sm:p-10">
+          {/* STEP 1: PROFILE */}
+          {step === 1 && (
+            <div>
+              <h2 className="text-2xl" style={display}>{t.s1Title}</h2>
+              <p className="mb-8 mt-1 text-sm text-neutral-600">{t.s1Sub}</p>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <Field label={t.f_full_name} error={errors.full_name}>
+                    <input
+                      className={inp(errors.full_name)}
+                      value={form.full_name}
+                      onChange={(e) => set("full_name", e.target.value)}
+                      autoComplete="name"
+                    />
+                  </Field>
+                </div>
+
+                <Field label={t.f_dob} error={errors.date_of_birth}>
+                  <input
+                    type="date"
+                    max={maxDob}
+                    className={inp(errors.date_of_birth)}
+                    value={form.date_of_birth}
+                    onChange={(e) => set("date_of_birth", e.target.value)}
+                  />
+                </Field>
+
+                <Field label={t.f_gender} error={errors.gender}>
+                  <select
+                    className={inp(errors.gender)}
+                    value={form.gender}
+                    onChange={(e) => set("gender", e.target.value)}
+                  >
+                    <option value="">{t.select}</option>
+                    {GENDER.map((o) => (
+                      <option key={o.v} value={o.v}>{o[lang]}</option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label={t.f_nationality} error={errors.nationality}>
+                  <input className={`${inp()} bg-neutral-100`} value={t.nationalityValue} readOnly />
+                </Field>
+
+                <Field label={t.f_country} error={errors.country_of_residence}>
+                  <select
+                    className={inp(errors.country_of_residence)}
+                    value={form.country_of_residence}
+                    onChange={(e) => set("country_of_residence", e.target.value)}
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c} value={c}>{regionNames.of(c) ?? c}</option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label={t.f_city} error={errors.city}>
+                  <input
+                    className={inp(errors.city)}
+                    value={form.city}
+                    onChange={(e) => set("city", e.target.value)}
+                  />
+                </Field>
+
+                <Field label={t.f_phone} error={errors.phone} hint={t.phoneHint}>
+                  <input
+                    type="tel"
+                    placeholder="+22890123456"
+                    className={inp(errors.phone)}
+                    value={form.phone}
+                    onChange={(e) => set("phone", e.target.value)}
+                    autoComplete="tel"
+                  />
+                </Field>
+
+                <Field label={t.f_profession} error={errors.profession}>
+                  <input
+                    className={inp(errors.profession)}
+                    value={form.profession}
+                    onChange={(e) => set("profession", e.target.value)}
+                  />
+                </Field>
+
+                <Field label={t.f_marital} error={errors.marital_status}>
+                  <select
+                    className={inp(errors.marital_status)}
+                    value={form.marital_status}
+                    onChange={(e) => set("marital_status", e.target.value)}
+                  >
+                    <option value="">{t.select}</option>
+                    {MARITAL.map((o) => (
+                      <option key={o.v} value={o.v}>{o[lang]}</option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label={t.f_looking} error={errors.looking_for}>
+                  <select
+                    className={inp(errors.looking_for)}
+                    value={form.looking_for}
+                    onChange={(e) => set("looking_for", e.target.value)}
+                  >
+                    <option value="">{t.select}</option>
+                    {LOOKING.map((o) => (
+                      <option key={o.v} value={o.v}>{o[lang]}</option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label={t.f_age_min} error={errors.preferred_age_min}>
+                  <input
+                    type="number"
+                    min={18}
+                    max={99}
+                    className={inp(errors.preferred_age_min)}
+                    value={form.preferred_age_min}
+                    onChange={(e) => set("preferred_age_min", e.target.value)}
+                  />
+                </Field>
+
+                <Field label={t.f_age_max} error={errors.preferred_age_max}>
+                  <input
+                    type="number"
+                    min={18}
+                    max={99}
+                    className={inp(errors.preferred_age_max)}
+                    value={form.preferred_age_max}
+                    onChange={(e) => set("preferred_age_max", e.target.value)}
+                  />
+                </Field>
+
+                <Field label={`${t.f_children} (${t.optional})`}>
+                  <select
+                    className={inp()}
+                    value={form.has_children}
+                    onChange={(e) => set("has_children", e.target.value)}
+                  >
+                    <option value="">{t.notSpecified}</option>
+                    <option value="true">{t.yes}</option>
+                    <option value="false">{t.no}</option>
+                  </select>
+                </Field>
+
+                <Field label={`${t.f_education} (${t.optional})`}>
+                  <input
+                    className={inp()}
+                    value={form.education_level}
+                    onChange={(e) => set("education_level", e.target.value)}
+                  />
+                </Field>
+
+                <div className="sm:col-span-2">
+                  <Field label={t.f_tiktok} error={errors.tiktok_username} hint={t.tiktokHint}>
+                    <input
+                      placeholder="@kofi_m"
+                      className={inp(errors.tiktok_username)}
+                      value={form.tiktok_username}
+                      onChange={(e) => set("tiktok_username", e.target.value)}
+                      autoCapitalize="none"
+                    />
+                  </Field>
+                  <a
+                    href={config.tiktok_page_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-block text-sm font-medium underline underline-offset-4"
+                    style={{ color: GOLD }}
+                  >
+                    {t.tiktokLink}
+                  </a>
+                </div>
+              </div>
+
+              <div className="mt-10 flex justify-end">
+                <button
+                  onClick={nextFromProfile}
+                  className="rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
+                >
+                  {t.next}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: PHOTOS */}
+          {step === 2 && (
+            <div>
+              <h2 className="text-2xl" style={display}>{t.s2Title(n)}</h2>
+              <p className="mb-2 mt-1 text-sm text-neutral-600">{t.s2Sub(config.max_photo_size_mb)}</p>
+              <p className="mb-6 text-sm font-semibold" style={{ color: GOLD }}>
+                {t.counter(photos.filter(Boolean).length, n)}
+              </p>
+
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {photos.map((url, i) => (
+                  <div key={i}>
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border-2 border-dashed border-[#c9a24b]/60 bg-[#faf6ef]">
+                      {url ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt={t.slot(i + 1)} className="h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => removePhoto(i)}
+                            className="absolute right-2 top-2 rounded-full bg-[#12090d]/85 px-3 py-1 text-xs text-white hover:bg-[#12090d]"
+                          >
+                            {t.remove}
+                          </button>
+                        </>
+                      ) : (
+                        <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 text-center text-sm text-neutral-600 hover:bg-[#c9a24b]/10">
+                          <span className="text-3xl" style={{ color: GOLD }}>+</span>
+                          <span>{t.add}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = "";
+                              onPickPhoto(i, f);
+                            }}
+                          />
+                        </label>
+                      )}
+                      <span className="absolute bottom-2 left-2 rounded-full bg-[#12090d]/80 px-2.5 py-0.5 text-[11px] text-white">
+                        {t.slot(i + 1)}
+                      </span>
+                    </div>
+                    {photoErrors[i] && <p className="mt-1 text-xs text-red-600">{photoErrors[i]}</p>}
+                  </div>
+                ))}
+              </div>
+
+              {photoStepError && <p className="mt-5 text-sm text-red-600">{photoStepError}</p>}
+
+              <div className="mt-10 flex justify-between">
+                <button
+                  onClick={() => {
+                    setStep(1);
+                    goTop();
+                  }}
+                  className="rounded-full border border-neutral-300 px-8 py-3 font-semibold hover:bg-neutral-50"
+                >
+                  {t.back}
+                </button>
+                <button
+                  onClick={nextFromPhotos}
+                  className="rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
+                >
+                  {t.next}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: REVIEW */}
+          {step === 3 && (
+            <div>
+              <h2 className="text-2xl" style={display}>{t.s3Title}</h2>
+              <p className="mb-6 mt-1 text-sm text-neutral-600">{t.s3Sub}</p>
+
+              <dl className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
+                {(
+                  [
+                    [t.f_full_name, form.full_name],
+                    [t.f_dob, `${form.date_of_birth}${age !== null ? ` (${t.yearsOld(age)})` : ""}`],
+                    [t.f_gender, lab(GENDER, form.gender)],
+                    [t.f_nationality, t.nationalityValue],
+                    [t.f_country, regionNames.of(form.country_of_residence) ?? form.country_of_residence],
+                    [t.f_city, form.city],
+                    [t.f_phone, form.phone],
+                    [t.f_profession, form.profession],
+                    [t.f_marital, lab(MARITAL, form.marital_status)],
+                    [t.f_looking, lab(LOOKING, form.looking_for)],
+                    [`${t.f_age_min} / ${t.f_age_max}`, `${form.preferred_age_min} – ${form.preferred_age_max}`],
+                    [
+                      t.f_children,
+                      form.has_children === "" ? t.notSpecified : form.has_children === "true" ? t.yes : t.no,
+                    ],
+                    [t.f_education, form.education_level || "-"],
+                    [t.f_tiktok, `@${form.tiktok_username.trim().replace(/^@/, "").toLowerCase()}`],
+                  ] as [string, string][]
+                ).map(([k, v]) => (
+                  <div key={k} className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.4fr]">
+                    <dt className="text-neutral-500">{k}</dt>
+                    <dd className="font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-widest" style={{ color: GOLD }}>
+                {t.reviewPhotos}
+              </h3>
+              <div className="grid grid-cols-5 gap-2">
+                {photos.map((url, i) => (
+                  <div key={i} className="aspect-[3/4] overflow-hidden rounded-xl bg-neutral-200">
+                    {url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={url} alt={t.slot(i + 1)} className="h-full w-full object-cover" />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-8 rounded-xl border border-[#c9a24b]/40 bg-[#c9a24b]/10 px-4 py-3 text-sm text-neutral-700">
+                {t.s3Warn}
+              </p>
+
+              <div className="mt-8 flex justify-between">
+                <button
+                  onClick={() => {
+                    setStep(2);
+                    goTop();
+                  }}
+                  disabled={sending}
+                  className="rounded-full border border-neutral-300 px-8 py-3 font-semibold hover:bg-neutral-50 disabled:opacity-50"
+                >
+                  {t.back}
+                </button>
+                <button
+                  onClick={submit}
+                  disabled={sending}
+                  className="rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a] disabled:opacity-60"
+                >
+                  {sending ? t.sending : t.submit}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
