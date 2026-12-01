@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { Config } from "@/lib/types";
+import { minAgeFor, LOWEST_MIN_AGE, MIN_AGE_BY_GENDER } from "@/lib/age-rules";
 
 type Lang = "fr" | "en";
 
@@ -44,6 +45,9 @@ const fr = {
   notSpecified: "Non précisé",
   f_full_name: "Nom complet",
   f_dob: "Date de naissance",
+  dobPickGender: "Choisissez d'abord votre genre.",
+  ruleFemale: (n: number) => `Femmes : ${n} ans minimum`,
+  ruleMale: (n: number) => `Hommes : ${n} ans minimum`,
   f_gender: "Genre",
   f_nationality: "Nationalité",
   nationalityValue: "Togolaise",
@@ -81,7 +85,8 @@ const fr = {
   eReq: "Ce champ est obligatoire.",
   eName: "Entre 2 et 150 caractères.",
   eDobInvalid: "Date invalide.",
-  eMinAge: (n: number) => `Vous devez avoir au moins ${n} ans.`,
+  eMinAge: (n: number, g: string) =>
+    `Pour ${g === "female" ? "les femmes" : "les hommes"}, l'âge minimum est de ${n} ans.`,
   eNat: "Seuls les Togolais peuvent postuler.",
   ePhone: "Format international requis, ex. +22890123456.",
   eTiktok: "2 à 50 caractères : lettres, chiffres, _ ou .",
@@ -108,6 +113,9 @@ const en: Dict = {
   notSpecified: "Not specified",
   f_full_name: "Full name",
   f_dob: "Date of birth",
+  dobPickGender: "Please choose your gender first.",
+  ruleFemale: (n: number) => `Women: ${n}+ years old`,
+  ruleMale: (n: number) => `Men: ${n}+ years old`,
   f_gender: "Gender",
   f_nationality: "Nationality",
   nationalityValue: "Togolese",
@@ -145,7 +153,8 @@ const en: Dict = {
   eReq: "This field is required.",
   eName: "Between 2 and 150 characters.",
   eDobInvalid: "Invalid date.",
-  eMinAge: (n: number) => `You must be at least ${n} years old.`,
+  eMinAge: (n: number, g: string) =>
+    `For ${g === "female" ? "women" : "men"}, the minimum age is ${n} years.`,
   eNat: "Only Togolese nationals can apply.",
   ePhone: "International format required, e.g. +22890123456.",
   eTiktok: "2 to 50 characters: letters, numbers, _ or .",
@@ -218,7 +227,8 @@ function validateProfile(f: Form, cfg: Config, t: Dict): Errors {
   else {
     const age = calcAge(f.date_of_birth);
     if (age === null) e.date_of_birth = t.eDobInvalid;
-    else if (age < cfg.min_age) e.date_of_birth = t.eMinAge(cfg.min_age);
+    else if (GENDER.some((o) => o.v === f.gender) && age < minAgeFor(f.gender, cfg.min_age))
+      e.date_of_birth = t.eMinAge(minAgeFor(f.gender, cfg.min_age), f.gender);
   }
 
   if (!GENDER.some((o) => o.v === f.gender)) e.gender = t.eReq;
@@ -299,7 +309,7 @@ function Field({
 }: {
   label: string;
   error?: string;
-  hint?: string;
+  hint?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -335,7 +345,8 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
     arr.find((o) => o.v === v)?.[lang] ?? "-";
 
   const today = new Date();
-  const maxDob = `${today.getFullYear() - config.min_age}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
+  const dobMinAge = form.gender ? minAgeFor(form.gender, config.min_age) : LOWEST_MIN_AGE;
+  const maxDob = `${today.getFullYear() - dobMinAge}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
     today.getDate()
   ).padStart(2, "0")}`;
 
@@ -399,7 +410,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
   const submit = async () => {
     setSending(true);
     await new Promise((r) => setTimeout(r, 900));
-        router.push(`/statut?lang=${lang}&status=pending`);
+    router.push(`/statut?lang=${lang}&status=pending`);
   };
 
   const age = calcAge(form.date_of_birth);
@@ -491,7 +502,29 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                   </Field>
                 </div>
 
-                <Field label={t.f_dob} error={errors.date_of_birth}>
+                <Field
+                  label={t.f_dob}
+                  error={errors.date_of_birth}
+                  hint={
+                    <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                      {(["female", "male"] as const).map((g) => (
+                        <span
+                          key={g}
+                          className={`rounded-full border px-3 py-1 text-xs ${
+                            form.gender === g
+                              ? "border-[#c9a24b] bg-[#c9a24b]/20 font-semibold text-neutral-900"
+                              : "border-neutral-300 text-neutral-500"
+                          }`}
+                        >
+                          {g === "female"
+                            ? t.ruleFemale(MIN_AGE_BY_GENDER.female)
+                            : t.ruleMale(MIN_AGE_BY_GENDER.male)}
+                        </span>
+                      ))}
+                      {!form.gender && <span className="text-xs text-neutral-500">{t.dobPickGender}</span>}
+                    </span>
+                  }
+                >
                   <input
                     type="date"
                     max={maxDob}
@@ -505,7 +538,10 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                   <select
                     className={inp(errors.gender)}
                     value={form.gender}
-                    onChange={(e) => set("gender", e.target.value)}
+                    onChange={(e) => {
+                      set("gender", e.target.value);
+                      setErrors((er) => ({ ...er, date_of_birth: "" }));
+                    }}
                   >
                     <option value="">{t.select}</option>
                     {GENDER.map((o) => (

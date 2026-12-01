@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getConfig } from "@/lib/api";
+import { MIN_AGE_BY_GENDER as AGE } from "@/lib/age-rules";
 
 type Lang = "fr" | "en";
 
@@ -17,10 +18,10 @@ const T = {
     haveAccount: "J'ai déjà un compte",
     eyebrow: "VIP Matchmaking · Togo & diaspora",
     sub: (age: number) =>
-      `Un service de mise en relation privé, réservé aux Togolais de ${age} ans et plus, au Togo comme dans la diaspora.`,
+      `Un service de mise en relation privé, réservé aux Togolais (femmes dès ${AGE.female} ans, hommes dès ${AGE.male} ans), au Togo comme dans la diaspora.`,
     chips: (age: number, photos: number) => [
       "Nationalité togolaise",
-      `${age} ans et plus`,
+      `Femmes ${AGE.female}+ · Hommes ${AGE.male}+`,
       `${photos} photos`,
       "Validation manuelle",
     ],
@@ -39,7 +40,7 @@ const T = {
     reqTitle: "Conditions pour postuler",
     reqs: (age: number, photos: number) => [
       "Être de nationalité togolaise, au Togo ou dans la diaspora",
-      `Avoir ${age} ans ou plus`,
+      `Femmes : ${AGE.female} ans minimum. Hommes : ${AGE.male} ans minimum`,
       "Être célibataire, divorcé(e) ou veuf(ve)",
       `Fournir exactement ${photos} photos`,
       "Suivre la page TikTok officielle TOGOLOVE",
@@ -77,10 +78,10 @@ const T = {
     haveAccount: "I already have an account",
     eyebrow: "VIP Matchmaking · Togo & diaspora",
     sub: (age: number) =>
-      `A private matchmaking service for Togolese nationals aged ${age}+, living in Togo or abroad.`,
+      `A private matchmaking service for Togolese nationals (women aged ${AGE.female}+, men aged ${AGE.male}+), living in Togo or abroad.`,
     chips: (age: number, photos: number) => [
       "Togolese nationality",
-      `${age}+ years old`,
+      `Women ${AGE.female}+ · Men ${AGE.male}+`,
       `${photos} photos`,
       "Manual review",
     ],
@@ -99,7 +100,7 @@ const T = {
     reqTitle: "Requirements to apply",
     reqs: (age: number, photos: number) => [
       "Be a Togolese national, in Togo or abroad",
-      `Be ${age} or older`,
+      `Women: at least ${AGE.female} years old. Men: at least ${AGE.male} years old`,
       "Be single, divorced or widowed",
       `Provide exactly ${photos} photos`,
       "Follow the official TOGOLOVE TikTok page",
