@@ -18,7 +18,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr" className={`${display.variable} ${sans.variable}`}>
-      <body style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}>
+      <body
+        suppressHydrationWarning
+        style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}
+      >
         {children}
       </body>
     </html>
