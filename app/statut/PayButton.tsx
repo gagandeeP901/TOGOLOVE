@@ -10,11 +10,12 @@ export default function PayButton({ label, lang }: { label: string; lang: "fr" |
   // DEMO: baad mein ye POST /api/v1/payments/initiate call karega,
   // aur browser ko response ke checkout_url par bhejega (contract §8).
   // Contract ke hisaab se status "payment_pending" ho jata hai.
+  // Provider ke checkout se user /paiement/retour par wapas aata hai.
   // Frontend kabhi khud "paid" mark nahi karta.
   const onClick = async () => {
     setLoading(true);
     await new Promise((r) => setTimeout(r, 800));
-    router.push(`/statut?lang=${lang}&status=payment_pending`);
+    router.push(`/paiement/retour?lang=${lang}&status=pending`);
   };
 
   return (
