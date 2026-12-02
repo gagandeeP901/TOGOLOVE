@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getConfig } from "@/lib/api";
 import { MIN_AGE_BY_GENDER as AGE } from "@/lib/age-rules";
+import Logo from "@/components/Logo";
 
 type Lang = "fr" | "en";
 
@@ -180,9 +181,7 @@ export default async function Home({
         }}
       >
         <header className={`${wrap} flex items-center justify-between py-6`}>
-          <span className="text-2xl tracking-[0.2em]" style={display}>
-            TOGO<span style={{ color: GOLD }}>LOVE</span>
-          </span>
+          <Logo height={80} withText={false} />
           <nav className="flex items-center gap-3 text-sm sm:gap-5">
             <a
               href={TIKTOK_URL}
@@ -421,8 +420,9 @@ export default async function Home({
       {/* 8. FOOTER */}
       <footer className="bg-[#0b0508] text-sm text-white/60">
         <div className={`${wrap} flex flex-col items-center justify-between gap-4 py-8 sm:flex-row`}>
-          <span style={display}>
-            TOGO<span style={{ color: GOLD }}>LOVE</span> © 2026
+          <span className="inline-flex items-center gap-3">
+            <Logo height={44} withText={false} />
+            <span>© 2026</span>
           </span>
           <div className="flex items-center gap-5">
             <Link href="/conditions" className="hover:text-white">{t.terms}</Link>

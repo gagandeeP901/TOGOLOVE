@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { Config } from "@/lib/types";
 import { minAgeFor, LOWEST_MIN_AGE, MIN_AGE_BY_GENDER } from "@/lib/age-rules";
+import Logo from "@/components/Logo";
 
 type Lang = "fr" | "en";
 
@@ -435,8 +436,8 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
 
       <header className="bg-[#12090d] text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
-          <Link href={`/?lang=${lang}`} className="text-2xl tracking-[0.2em]" style={display}>
-            TOGO<span style={{ color: GOLD }}>LOVE</span>
+          <Link href={`/?lang=${lang}`}>
+            <Logo height={64} withText={false} />
           </Link>
           <div className="flex items-center gap-4">
             <a
