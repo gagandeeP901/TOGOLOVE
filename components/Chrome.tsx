@@ -21,8 +21,11 @@ export default function Chrome({
   path: string;
   children: ReactNode;
 }) {
+  // Agar path mein pehle se query hai (jaise ?token=...), to &lang= lagao
+  const sep = path.includes("?") ? "&" : "?";
+
   return (
-    <div className="min-h-screen bg-[#faf6ef] text-[#1c0f15]">
+    <div className="flex min-h-screen flex-col bg-[#faf6ef] text-[#1c0f15]">
       <div className="flex h-1.5 w-full">
         <span className="flex-1 bg-[#006a4e]" />
         <span className="flex-1 bg-[#ffce00]" />
@@ -51,13 +54,13 @@ export default function Chrome({
               className="notranslate flex overflow-hidden rounded-full border border-white/25 text-xs"
             >
               <Link
-                href={`${path}?lang=fr`}
+                href={`${path}${sep}lang=fr`}
                 className={`px-3 py-1.5 ${lang === "fr" ? "bg-[#c9a24b] font-semibold text-[#12090d]" : "text-white/80"}`}
               >
                 FR
               </Link>
               <Link
-                href={`${path}?lang=en`}
+                href={`${path}${sep}lang=en`}
                 className={`px-3 py-1.5 ${lang === "en" ? "bg-[#c9a24b] font-semibold text-[#12090d]" : "text-white/80"}`}
               >
                 EN
@@ -67,7 +70,7 @@ export default function Chrome({
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-6 py-10">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">{children}</main>
 
       <footer className="bg-[#12090d] text-white/80">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-6 text-sm">
