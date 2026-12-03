@@ -32,6 +32,7 @@ const T = {
     createLink: "Créer un compte",
     haveAccount: "Déjà un compte ?",
     loginLink: "Se connecter",
+    forgot: "Mot de passe oublié ?",
     eEmail: "Adresse e-mail invalide.",
     ePwd: "Au moins 8 caractères.",
     eMatch: "Les mots de passe ne correspondent pas.",
@@ -56,6 +57,7 @@ const T = {
     createLink: "Create an account",
     haveAccount: "Already have an account?",
     loginLink: "Log in",
+    forgot: "Forgot password?",
     eEmail: "Invalid email address.",
     ePwd: "At least 8 characters.",
     eMatch: "Passwords do not match.",
@@ -142,6 +144,18 @@ export default function AuthForm({ mode, lang }: { mode: Mode; lang: Lang }) {
               autoComplete={isRegister ? "new-password" : "current-password"}
             />
           </Field>
+
+          {!isRegister && (
+            <p className="-mt-2 text-right text-sm">
+              <Link
+                href={`/forgot-password?lang=${lang}`}
+                className="underline underline-offset-2"
+                style={{ color: GOLD }}
+              >
+                {t.forgot}
+              </Link>
+            </p>
+          )}
 
           {isRegister && (
             <>
