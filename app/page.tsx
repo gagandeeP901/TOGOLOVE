@@ -1,23 +1,13 @@
 import Link from "next/link";
 import { getConfig } from "@/lib/api";
 import { MIN_AGE_BY_GENDER as AGE } from "@/lib/age-rules";
-import Logo from "@/components/Logo";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 
 type Lang = "fr" | "en";
 
 const GOLD = "#c9a24b";
 const display = { fontFamily: "var(--font-display), Georgia, serif" };
-
-// Client ka TikTok link (header + footer icon)
-const TIKTOK_URL = "https://www.tiktok.com/@pascal.prange";
-
-function TikTokIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
-    </svg>
-  );
-}
 
 // Hero photo ki position. Couple kat raha ho to isi ko badlo:
 // "100% 30%" = aur right, "70% 30%" = thoda left, "85% 50%" = thoda neeche
@@ -25,7 +15,6 @@ const HERO_POS = "85% 30%";
 
 const T = {
   fr: {
-    login: "Connexion",
     apply: "Postuler",
     haveAccount: "J'ai déjà un compte",
     eyebrow: "VIP Matchmaking · Togo & diaspora",
@@ -40,7 +29,7 @@ const T = {
     pillars: [
       { t: "Sur candidature", d: "Chaque profil est étudié avant d'être accepté. Pas d'inscription automatique." },
       { t: "Validation manuelle", d: "Notre équipe examine personnellement chaque candidature, une par une." },
-      { t: "Confidentialité totale", d: "Seule notre équipe voit votre profil et vos photos. Jamais les autres membres." },
+      { t: "Confidentialité", d: "Votre profil n'est jamais public. Vos photos et vos coordonnées ne sont partagées avec la personne proposée que si vous acceptez tous les deux." },
     ],
     howTitle: "Comment ça marche",
     steps: (fee: string, photos: number) => [
@@ -62,7 +51,7 @@ const T = {
     feeOnce: "Paiement unique",
     feeNote: "Le paiement n'est possible qu'après l'approbation de votre candidature. Aucun paiement avant validation.",
     privTitle: "Votre vie privée, notre promesse",
-    privText: "Seule notre équipe peut consulter votre profil et vos photos. Vos coordonnées ne sont partagées avec une autre personne que si vous acceptez tous les deux.",
+    privText: "Votre profil n'est jamais public et les autres membres ne peuvent pas le parcourir. Notre équipe le consulte pour valider votre candidature. Vos photos et vos coordonnées ne sont partagées avec la personne proposée que si vous acceptez tous les deux.",
     neverTitle: "Ce que TOGOLOVE ne fera jamais",
     never: [
       "Aucun annuaire public de profils",
@@ -75,17 +64,13 @@ const T = {
     faq: [
       { q: "Pourquoi ne puis-je pas payer tout de suite ?", a: "Le paiement n'est débloqué qu'après l'approbation de votre candidature par notre équipe." },
       { q: "Comment fonctionne la vérification TikTok ?", a: "Vous indiquez votre nom d'utilisateur TikTok. Notre équipe vérifie manuellement que vous suivez la page officielle TOGOLOVE." },
-      { q: "Qui peut voir mon profil et mes photos ?", a: "Uniquement notre équipe. Aucun autre membre ne peut voir vos informations." },
+      { q: "Qui peut voir mon profil et mes photos ?", a: "Notre équipe examine votre candidature. Une autre personne ne voit vos photos et vos coordonnées que si vous acceptez tous les deux la mise en relation. Avant cela, elle ne voit que des informations générales (prénom, âge, ville, profession)." },
       { q: "Quand mes coordonnées sont-elles partagées ?", a: "Seulement si vous et la personne proposée acceptez tous les deux la mise en relation." },
     ],
     finalTitle: "Prêt(e) à écrire votre histoire ?",
     finalCta: "Postuler maintenant",
-    terms: "Conditions",
-    privacy: "Confidentialité",
-    refund: "Remboursement",
   },
   en: {
-    login: "Log in",
     apply: "Apply",
     haveAccount: "I already have an account",
     eyebrow: "VIP Matchmaking · Togo & diaspora",
@@ -100,7 +85,7 @@ const T = {
     pillars: [
       { t: "By application", d: "Every profile is reviewed before being accepted. No automatic sign-up." },
       { t: "Manual review", d: "Our team personally reviews each application, one by one." },
-      { t: "Total privacy", d: "Only our team sees your profile and photos. Never other members." },
+      { t: "Privacy", d: "Your profile is never public. Your photos and contact details are shared with the proposed person only if you both accept." },
     ],
     howTitle: "How it works",
     steps: (fee: string, photos: number) => [
@@ -122,7 +107,7 @@ const T = {
     feeOnce: "One-time payment",
     feeNote: "Payment is only possible after your application is approved. No payment before approval.",
     privTitle: "Your privacy, our promise",
-    privText: "Only our team can view your profile and photos. Your contact details are shared with another person only if you both accept.",
+    privText: "Your profile is never public and other members cannot browse it. Our team reviews it to validate your application. Your photos and contact details are shared with the proposed person only if you both accept.",
     neverTitle: "What TOGOLOVE will never do",
     never: [
       "No public directory of profiles",
@@ -135,14 +120,11 @@ const T = {
     faq: [
       { q: "Why can't I pay right away?", a: "Payment is only unlocked after our team approves your application." },
       { q: "How does the TikTok check work?", a: "You provide your TikTok username. Our team manually checks that you follow the official TOGOLOVE page." },
-      { q: "Who can see my profile and photos?", a: "Only our team. No other member can see your information." },
+      { q: "Who can see my profile and photos?", a: "Our team reviews your application. Another person sees your photos and contact details only if you both accept the introduction. Before that, they only see general information (first name, age, city, profession)." },
       { q: "When are my contact details shared?", a: "Only if you and the proposed person both accept the introduction." },
     ],
     finalTitle: "Ready to write your story?",
     finalCta: "Apply now",
-    terms: "Terms",
-    privacy: "Privacy",
-    refund: "Refunds",
   },
 };
 
@@ -180,46 +162,7 @@ export default async function Home({
           backgroundRepeat: "no-repeat",
         }}
       >
-        <header className={`${wrap} flex items-center justify-between py-6`}>
-          <Logo height={80} withText={false} />
-          <nav className="flex items-center gap-3 text-sm sm:gap-5">
-            <a
-              href={TIKTOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="TikTok"
-              className="text-white/80 transition hover:text-[#c9a24b]"
-            >
-              <TikTokIcon />
-            </a>
-            <div
-              translate="no"
-              className="notranslate flex overflow-hidden rounded-full border border-white/25 bg-black/20 text-xs"
-            >
-              <Link
-                href="/?lang=fr"
-                className={`px-3 py-1.5 ${lang === "fr" ? "bg-[#c9a24b] font-semibold text-[#12090d]" : "text-white/80"}`}
-              >
-                FR
-              </Link>
-              <Link
-                href="/?lang=en"
-                className={`px-3 py-1.5 ${lang === "en" ? "bg-[#c9a24b] font-semibold text-[#12090d]" : "text-white/80"}`}
-              >
-                EN
-              </Link>
-            </div>
-            <Link href="/connexion" className="hidden text-white/80 hover:text-white sm:block">
-              {t.login}
-            </Link>
-            <Link
-              href="/postuler"
-              className="rounded-full bg-[#c9a24b] px-5 py-2 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
-            >
-              {t.apply}
-            </Link>
-          </nav>
-        </header>
+        <SiteHeader lang={lang} path="/" />
 
         <div className={`${wrap} py-20 sm:py-28 md:min-h-[600px] md:py-32`}>
           <div className="mx-auto max-w-xl text-center md:mx-0 md:max-w-lg md:text-left lg:max-w-xl">
@@ -239,13 +182,13 @@ export default async function Home({
 
             <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row md:items-start">
               <Link
-                href="/postuler"
+                href={`/postuler?lang=${lang}`}
                 className="w-full rounded-full bg-[#c9a24b] px-9 py-3.5 text-center font-semibold text-[#12090d] hover:bg-[#e6c97a] sm:w-auto"
               >
                 {t.apply}
               </Link>
               <Link
-                href="/connexion"
+                href={`/connexion?lang=${lang}`}
                 className="w-full rounded-full border border-white/40 bg-black/20 px-9 py-3.5 text-center font-semibold text-white hover:bg-white/10 sm:w-auto"
               >
                 {t.haveAccount}
@@ -409,7 +352,7 @@ export default async function Home({
         <div className="mx-auto max-w-3xl px-6 py-24">
           <h2 className="text-3xl sm:text-5xl" style={display}>{t.finalTitle}</h2>
           <Link
-            href="/postuler"
+            href={`/postuler?lang=${lang}`}
             className="mt-10 inline-block rounded-full bg-[#c9a24b] px-10 py-4 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
           >
             {t.finalCta}
@@ -418,31 +361,7 @@ export default async function Home({
       </section>
 
       {/* 8. FOOTER */}
-      <footer className="bg-[#0b0508] text-sm text-white/60">
-        <div className={`${wrap} flex flex-col items-center justify-between gap-4 py-8 sm:flex-row`}>
-          <span className="inline-flex items-center gap-3">
-            <Logo height={44} withText={false} />
-            <span>© 2026</span>
-          </span>
-          <div className="flex items-center gap-5">
-            <Link href="/conditions" className="hover:text-white">{t.terms}</Link>
-            <Link href="/confidentialite" className="hover:text-white">{t.privacy}</Link>
-            <Link href="/remboursement" className="hover:text-white">{t.refund}</Link>
-            <a
-              href={TIKTOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 hover:text-white"
-            >
-              <TikTokIcon size={16} />
-              TikTok
-            </a>
-          </div>
-          <a href={`mailto:${config.support_email}`} className="hover:text-white">
-            {config.support_email}
-          </a>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} supportEmail={config.support_email} />
     </div>
   );
 }
