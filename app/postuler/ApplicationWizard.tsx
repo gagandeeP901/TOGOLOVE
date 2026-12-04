@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { getCountryCallingCode } from "libphonenumber-js";
+import type { CountryCode } from "libphonenumber-js";
 import type { Config } from "@/lib/types";
 import { minAgeFor, LOWEST_MIN_AGE, MIN_AGE_BY_GENDER } from "@/lib/age-rules";
 import SiteHeader from "@/components/SiteHeader";
@@ -59,6 +61,23 @@ const COUNTRIES = [
   "ZA", "ZM", "ZW",
 ];
 
+// Country ka phone code, jaise IN -> "91", MA -> "212"
+function dialCode(c: string): string {
+  try {
+    return getCountryCallingCode(c as CountryCode);
+  } catch {
+    return "";
+  }
+}
+
+// Search ke liye: chhota akshar + accent hata do (Côte -> cote)
+function norm(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 const fr = {
   demo: "Mode démonstration : aucune donnée n'est envoyée.",
   pageTitle: "Votre candidature",
@@ -67,6 +86,8 @@ const fr = {
   s1Sub: "Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».",
   optional: "facultatif",
   select: "Choisir…",
+  searchCountry: "Rechercher un pays…",
+  noCountry: "Aucun pays trouvé",
   yes: "Oui",
   no: "Non",
   notSpecified: "Non précisé",
@@ -135,6 +156,8 @@ const en: Dict = {
   s1Sub: "All fields are required, except those marked “optional”.",
   optional: "optional",
   select: "Select…",
+  searchCountry: "Search a country…",
+  noCountry: "No country found",
   yes: "Yes",
   no: "No",
   notSpecified: "Not specified",
@@ -221,7 +244,7 @@ const EMPTY: Form = {
   nationality: "TG",
   country_of_residence: "TG",
   city: "",
-  phone: "",
+  phone: "+228", // Togo ka code, country badalne par apne aap badlega
   profession: "",
   marital_status: "",
   looking_for: "",
@@ -356,6 +379,174 @@ const inp = (err?: string) =>
     err ? "border-red-400" : "border-neutral-300"
   }`;
 
+// Flag image (Windows Chrome emoji flags nahi dikhata, isliye image use ki)
+function Flag({ code }: { code: string }) {
+  const c = code.toLowerCase();
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://flagcdn.com/w20/${c}.png`}
+      srcSet={`https://flagcdn.com/w40/${c}.png 2x`}
+      width={20}
+      height={15}
+      alt=""
+      loading="lazy"
+      className="h-[15px] w-5 shrink-0 rounded-[2px] object-cover"
+      onError={(e) => {
+        (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
+      }}
+    />
+  );
+}
+
+// Searchable country dropdown (flag + naam + search)
+function CountrySelect({
+  value,
+  onChange,
+  options,
+  nameOf,
+  labelId,
+  error,
+  searchPlaceholder,
+  emptyText,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+  options: string[];
+  nameOf: (code: string) => string;
+  labelId: string;
+  error?: string;
+  searchPlaceholder: string;
+  emptyText: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const nq = norm(q.trim());
+  const filtered = nq
+    ? options.filter((c) => norm(nameOf(c)).includes(nq) || c.toLowerCase() === nq)
+    : options;
+
+  // bahar click karne par band
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent | TouchEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQ("");
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    document.addEventListener("touchstart", handler);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("touchstart", handler);
+    };
+  }, [open]);
+
+  // keyboard se upar-neeche jaate waqt active item dikhta rahe
+  useEffect(() => {
+    if (!open) return;
+    listRef.current
+      ?.querySelector('[data-active="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
+
+  const close = () => {
+    setOpen(false);
+    setQ("");
+  };
+  const pick = (c: string) => {
+    onChange(c);
+    close();
+  };
+  const openList = () => {
+    const i = options.indexOf(value);
+    setActive(i >= 0 ? i : 0);
+    setOpen(true);
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={labelId}
+        onClick={() => (open ? close() : openList())}
+        className={`${inp(error)} flex items-center justify-between gap-3 text-left`}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <Flag code={value} />
+          <span className="truncate">{nameOf(value)}</span>
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-xs text-neutral-500">▾</span>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-xl shadow-black/10">
+          <div className="border-b border-neutral-200 p-2">
+            <input
+              autoFocus
+              type="text"
+              value={q}
+              placeholder={searchPlaceholder}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setActive((i) => Math.min(i + 1, filtered.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActive((i) => Math.max(i - 1, 0));
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (filtered[active]) pick(filtered[active]);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  close();
+                }
+              }}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-[#c9a24b] focus:ring-2 focus:ring-[#c9a24b]/30 sm:text-[15px]"
+            />
+          </div>
+
+          <ul ref={listRef} role="listbox" className="max-h-64 overflow-y-auto py-1">
+            {filtered.length === 0 && (
+              <li className="px-4 py-3 text-sm text-neutral-500">{emptyText}</li>
+            )}
+            {filtered.map((c, i) => (
+              <li
+                key={c}
+                role="option"
+                aria-selected={c === value}
+                data-active={i === active}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(c)}
+                className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 text-base sm:text-[15px] ${
+                  i === active ? "bg-[#c9a24b]/15" : ""
+                } ${c === value ? "font-semibold" : ""}`}
+              >
+                <Flag code={c} />
+                <span className="truncate">{nameOf(c)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ApplicationWizard({ lang, config }: { lang: Lang; config: Config }) {
   const t = T[lang];
   const router = useRouter();
@@ -370,12 +561,13 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
   const [sending, setSending] = useState(false);
 
   const regionNames = new Intl.DisplayNames([lang], { type: "region" });
+  const countryName = (c: string) => regionNames.of(c) ?? c;
 
   // Togo sabse upar, baaki countries user ki language me A-Z
   const countryOptions = [
     ...COUNTRIES.filter((c) => c === "TG"),
     ...COUNTRIES.filter((c) => c !== "TG").sort((a, b) =>
-      (regionNames.of(a) ?? a).localeCompare(regionNames.of(b) ?? b, lang)
+      countryName(a).localeCompare(countryName(b), lang)
     ),
   ];
 
@@ -391,6 +583,26 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
   const set = (k: keyof Form, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
+
+  // Country badalne par phone ka code bhi badle (+91, +212 ...)
+  // Agar user ne number likh diya hai to sirf shuru ka code badalta hai
+  const changeCountry = (newCountry: string) => {
+    const oldDial = dialCode(form.country_of_residence);
+    const newDial = dialCode(newCountry);
+    const newPrefix = newDial ? `+${newDial}` : "+";
+
+    setForm((f) => {
+      const phone = f.phone.trim();
+      let nextPhone = f.phone;
+      if (!phone || phone === "+") {
+        nextPhone = newPrefix;
+      } else if (oldDial && phone.startsWith(`+${oldDial}`)) {
+        nextPhone = newPrefix + phone.slice(oldDial.length + 1);
+      }
+      return { ...f, country_of_residence: newCountry, phone: nextPhone };
+    });
+    setErrors((e) => ({ ...e, country_of_residence: "", phone: "" }));
   };
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
@@ -574,17 +786,28 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                   <input className={`${inp()} bg-neutral-100`} value={t.nationalityValue} readOnly />
                 </Field>
 
-                <Field label={t.f_country} error={errors.country_of_residence}>
-                  <select
-                    className={inp(errors.country_of_residence)}
-                    value={form.country_of_residence}
-                    onChange={(e) => set("country_of_residence", e.target.value)}
+                {/* Country: label ke bajaye div, kyunki andar button + search input hai */}
+                <div className="min-w-0">
+                  <span
+                    id="country-label"
+                    className="mb-1.5 block text-sm font-medium text-neutral-800"
                   >
-                    {countryOptions.map((c) => (
-                      <option key={c} value={c}>{regionNames.of(c) ?? c}</option>
-                    ))}
-                  </select>
-                </Field>
+                    {t.f_country}
+                  </span>
+                  <CountrySelect
+                    value={form.country_of_residence}
+                    onChange={changeCountry}
+                    options={countryOptions}
+                    nameOf={countryName}
+                    labelId="country-label"
+                    error={errors.country_of_residence}
+                    searchPlaceholder={t.searchCountry}
+                    emptyText={t.noCountry}
+                  />
+                  {errors.country_of_residence && (
+                    <span className="mt-1 block text-xs text-red-600">{errors.country_of_residence}</span>
+                  )}
+                </div>
 
                 <Field label={t.f_city} error={errors.city}>
                   <input
@@ -597,7 +820,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                 <Field label={t.f_phone} error={errors.phone} hint={t.phoneHint}>
                   <input
                     type="tel"
-                    placeholder="+22890123456"
+                    inputMode="tel"
                     className={inp(errors.phone)}
                     value={form.phone}
                     onChange={(e) => set("phone", e.target.value)}
@@ -799,7 +1022,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                     [t.f_dob, `${form.date_of_birth}${age !== null ? ` (${t.yearsOld(age)})` : ""}`],
                     [t.f_gender, lab(GENDER, form.gender)],
                     [t.f_nationality, t.nationalityValue],
-                    [t.f_country, regionNames.of(form.country_of_residence) ?? form.country_of_residence],
+                    [t.f_country, countryName(form.country_of_residence)],
                     [t.f_city, form.city],
                     [t.f_phone, form.phone],
                     [t.f_profession, form.profession],
