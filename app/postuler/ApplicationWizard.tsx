@@ -27,10 +27,36 @@ const LOOKING = [
   { v: "marriage", fr: "Mariage", en: "Marriage" },
   { v: "serious_relationship", fr: "Relation sérieuse", en: "Serious relationship" },
 ];
-// ISO 3166-1 alpha-2 (contract §2)
+
+// ISO 3166-1 alpha-2 (contract §2): sabhi countries. Names Intl.DisplayNames se
+// FR/EN me khud aate hain. Togo hamesha sabse upar, baaki A-Z.
 const COUNTRIES = [
-  "TG", "FR", "BE", "CA", "US", "GB", "DE", "CH", "IT", "ES", "NL",
-  "CI", "BJ", "GH", "NG", "BF", "SN", "GA", "CM", "ZA", "AE",
+  "TG",
+  "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AR", "AS", "AT", "AU", "AW", "AX", "AZ",
+  "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BW", "BY", "BZ",
+  "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ",
+  "DE", "DJ", "DK", "DM", "DO", "DZ",
+  "EC", "EE", "EG", "EH", "ER", "ES", "ET",
+  "FI", "FJ", "FK", "FM", "FO", "FR",
+  "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GT", "GU", "GW", "GY",
+  "HK", "HN", "HR", "HT", "HU",
+  "ID", "IE", "IL", "IM", "IN", "IQ", "IR", "IS", "IT",
+  "JE", "JM", "JO", "JP",
+  "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ",
+  "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY",
+  "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ",
+  "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ",
+  "OM",
+  "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY",
+  "QA",
+  "RE", "RO", "RS", "RU", "RW",
+  "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ",
+  "TC", "TD", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ",
+  "UA", "UG", "US", "UY", "UZ",
+  "VA", "VC", "VE", "VG", "VI", "VN", "VU",
+  "WF", "WS",
+  "YE", "YT",
+  "ZA", "ZM", "ZW",
 ];
 
 const fr = {
@@ -344,6 +370,15 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
   const [sending, setSending] = useState(false);
 
   const regionNames = new Intl.DisplayNames([lang], { type: "region" });
+
+  // Togo sabse upar, baaki countries user ki language me A-Z
+  const countryOptions = [
+    ...COUNTRIES.filter((c) => c === "TG"),
+    ...COUNTRIES.filter((c) => c !== "TG").sort((a, b) =>
+      (regionNames.of(a) ?? a).localeCompare(regionNames.of(b) ?? b, lang)
+    ),
+  ];
+
   const lab = (arr: { v: string; fr: string; en: string }[], v: string) =>
     arr.find((o) => o.v === v)?.[lang] ?? "-";
 
@@ -513,7 +548,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                   <input
                     type="date"
                     max={maxDob}
-                    className={`${inp(errors.date_of_birth)} block h-[50px] min-w-0 appearance-none`}
+                    className={`${inp(errors.date_of_birth)} block h-[50px] min-w-0 appearance-none text-left`}
                     value={form.date_of_birth}
                     onChange={(e) => set("date_of_birth", e.target.value)}
                   />
@@ -545,7 +580,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                     value={form.country_of_residence}
                     onChange={(e) => set("country_of_residence", e.target.value)}
                   >
-                    {COUNTRIES.map((c) => (
+                    {countryOptions.map((c) => (
                       <option key={c} value={c}>{regionNames.of(c) ?? c}</option>
                     ))}
                   </select>
