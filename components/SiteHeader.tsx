@@ -58,8 +58,9 @@ export default function SiteHeader({
         <Link href={`/connexion?lang=${lang}`} className="hidden text-white/80 hover:text-white sm:block">
           {t.login}
         </Link>
+        {/* Apply: pehle account banao (/inscription), phir form (/postuler) */}
         <Link
-          href={`/postuler?lang=${lang}`}
+          href={`/inscription?lang=${lang}`}
           className="rounded-full bg-[#c9a24b] px-5 py-2 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
         >
           {t.apply}

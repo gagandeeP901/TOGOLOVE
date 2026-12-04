@@ -19,7 +19,7 @@ const T = {
     haveAccount: "J'ai déjà un compte",
     eyebrow: "VIP Matchmaking · Togo & diaspora",
     sub: (age: number) =>
-      `Un service de mise en relation privé, réservé aux Togolais (femmes dès ${AGE.female} ans, hommes dès ${AGE.male} ans), au Togo comme dans la diaspora.`,
+      `Un service de mise en relation privée, réservée aux Togolais (femmes dès ${AGE.female} ans, hommes dès ${AGE.male} ans), au Togo comme dans la diaspora.`,
     chips: (age: number, photos: number) => [
       "Nationalité togolaise",
       `Femmes ${AGE.female}+ · Hommes ${AGE.male}+`,
@@ -181,8 +181,9 @@ export default async function Home({
             <p className="mt-7 text-lg leading-relaxed text-white/85">{t.sub(config.min_age)}</p>
 
             <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row md:items-start">
+              {/* Apply: pehle account banao (/inscription), phir form (/postuler) */}
               <Link
-                href={`/postuler?lang=${lang}`}
+                href={`/inscription?lang=${lang}`}
                 className="w-full rounded-full bg-[#c9a24b] px-9 py-3.5 text-center font-semibold text-[#12090d] hover:bg-[#e6c97a] sm:w-auto"
               >
                 {t.apply}
@@ -351,8 +352,9 @@ export default async function Home({
       >
         <div className="mx-auto max-w-3xl px-6 py-24">
           <h2 className="text-3xl sm:text-5xl" style={display}>{t.finalTitle}</h2>
+          {/* Apply: pehle account banao (/inscription), phir form (/postuler) */}
           <Link
-            href={`/postuler?lang=${lang}`}
+            href={`/inscription?lang=${lang}`}
             className="mt-10 inline-block rounded-full bg-[#c9a24b] px-10 py-4 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
           >
             {t.finalCta}

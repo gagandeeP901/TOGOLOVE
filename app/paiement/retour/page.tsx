@@ -52,8 +52,11 @@ export default async function PaymentReturnPage({
       ? t.payCancelled
       : t.payPending;
 
+  // FR/EN switcher mein demo ?status= bana rahe
+  const path = `/paiement/retour${STATES.some((x) => x === status) ? `?status=${status}` : ""}`;
+
   return (
-    <Chrome lang={lang} path="/paiement/retour">
+    <Chrome lang={lang} path={path}>
       <p className="mb-6 rounded-xl border border-[#c9a24b]/40 bg-[#c9a24b]/10 px-4 py-2 text-center text-xs text-neutral-700">
         {t.demo}
       </p>
@@ -67,14 +70,14 @@ export default async function PaymentReturnPage({
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href={`/statut?lang=${lang}&status=${NEXT_STATUS[state]}`}
-            className="rounded-full bg-[#c9a24b] px-8 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
+            className="w-full rounded-full bg-[#c9a24b] px-8 py-3 text-center font-semibold text-[#12090d] hover:bg-[#e6c97a] sm:w-auto"
           >
             {t.toStatus}
           </Link>
           {state === "paid" && (
             <Link
               href={`/matchs?lang=${lang}`}
-              className="rounded-full border px-8 py-3 font-semibold hover:bg-neutral-50"
+              className="w-full rounded-full border px-8 py-3 text-center font-semibold hover:bg-neutral-50 sm:w-auto"
               style={{ borderColor: GOLD }}
             >
               {t.toMatches}

@@ -58,7 +58,7 @@ export default async function MatchDetailPage({
           {rows.map(([k, v]) => (
             <div key={k} className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.4fr]">
               <dt className="text-neutral-500">{k}</dt>
-              <dd className="font-medium">{v}</dd>
+              <dd className="break-words font-medium">{v}</dd>
             </div>
           ))}
         </dl>
@@ -124,11 +124,11 @@ export default async function MatchDetailPage({
                 <dl className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
                   <div className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.4fr]">
                     <dt className="text-neutral-500">{t.phone}</dt>
-                    <dd className="font-medium">{p.contact.phone}</dd>
+                    <dd className="break-words font-medium">{p.contact.phone}</dd>
                   </div>
                   <div className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.4fr]">
                     <dt className="text-neutral-500">{t.tiktok}</dt>
-                    <dd className="font-medium">@{p.contact.tiktok_username}</dd>
+                    <dd className="break-words font-medium">@{p.contact.tiktok_username}</dd>
                   </div>
                 </dl>
               </>

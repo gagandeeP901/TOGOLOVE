@@ -314,7 +314,8 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="block">
+    // min-w-0: grid column se bahar na nikle (iPhone date input fix)
+    <label className="block min-w-0">
       <span className="mb-1.5 block text-sm font-medium text-neutral-800">{label}</span>
       {children}
       {hint && !error && <span className="mt-1 block text-xs text-neutral-500">{hint}</span>}
@@ -323,8 +324,9 @@ function Field({
   );
 }
 
+// text-base on mobile = 16px, so iPhone does not auto-zoom on focus
 const inp = (err?: string) =>
-  `w-full rounded-xl border bg-white px-4 py-3 text-[15px] outline-none transition focus:border-[#c9a24b] focus:ring-2 focus:ring-[#c9a24b]/30 ${
+  `w-full rounded-xl border bg-white px-4 py-3 text-base sm:text-[15px] outline-none transition focus:border-[#c9a24b] focus:ring-2 focus:ring-[#c9a24b]/30 ${
     err ? "border-red-400" : "border-neutral-300"
   }`;
 
@@ -474,7 +476,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
               <p className="mb-8 mt-1 text-sm text-neutral-600">{t.s1Sub}</p>
 
               <div className="grid gap-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <Field label={t.f_full_name} error={errors.full_name}>
                     <input
                       className={inp(errors.full_name)}
@@ -511,7 +513,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                   <input
                     type="date"
                     max={maxDob}
-                    className={inp(errors.date_of_birth)}
+                    className={`${inp(errors.date_of_birth)} block h-[50px] min-w-0 appearance-none`}
                     value={form.date_of_birth}
                     onChange={(e) => set("date_of_birth", e.target.value)}
                   />
@@ -644,7 +646,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                   />
                 </Field>
 
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <Field label={t.f_tiktok} error={errors.tiktok_username} hint={t.tiktokHint}>
                     <input
                       placeholder="@kofi_m"
@@ -669,7 +671,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
               <div className="mt-10 flex justify-end">
                 <button
                   onClick={nextFromProfile}
-                  className="rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
+                  className="w-full rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a] sm:w-auto"
                 >
                   {t.next}
                 </button>
@@ -729,19 +731,19 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
 
               {photoStepError && <p className="mt-5 text-sm text-red-600">{photoStepError}</p>}
 
-              <div className="mt-10 flex justify-between">
+              <div className="mt-10 flex justify-between gap-3">
                 <button
                   onClick={() => {
                     setStep(1);
                     goTop();
                   }}
-                  className="rounded-full border border-neutral-300 px-8 py-3 font-semibold hover:bg-neutral-50"
+                  className="rounded-full border border-neutral-300 px-6 py-3 font-semibold hover:bg-neutral-50 sm:px-8"
                 >
                   {t.back}
                 </button>
                 <button
                   onClick={nextFromPhotos}
-                  className="rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a]"
+                  className="rounded-full bg-[#c9a24b] px-8 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a] sm:px-10"
                 >
                   {t.next}
                 </button>
@@ -779,7 +781,7 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                 ).map(([k, v]) => (
                   <div key={k} className="grid gap-1 px-5 py-3 text-sm sm:grid-cols-[1fr_1.4fr]">
                     <dt className="text-neutral-500">{k}</dt>
-                    <dd className="font-medium">{v}</dd>
+                    <dd className="break-words font-medium">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -802,21 +804,22 @@ export default function ApplicationWizard({ lang, config }: { lang: Lang; config
                 {t.s3Warn}
               </p>
 
-              <div className="mt-8 flex justify-between">
+              {/* Mobile: buttons ek ke neeche ek (Submit upar), desktop: left-right */}
+              <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
                 <button
                   onClick={() => {
                     setStep(2);
                     goTop();
                   }}
                   disabled={sending}
-                  className="rounded-full border border-neutral-300 px-8 py-3 font-semibold hover:bg-neutral-50 disabled:opacity-50"
+                  className="w-full rounded-full border border-neutral-300 px-8 py-3 font-semibold hover:bg-neutral-50 disabled:opacity-50 sm:w-auto"
                 >
                   {t.back}
                 </button>
                 <button
                   onClick={submit}
                   disabled={sending}
-                  className="rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a] disabled:opacity-60"
+                  className="w-full rounded-full bg-[#c9a24b] px-10 py-3 font-semibold text-[#12090d] hover:bg-[#e6c97a] disabled:opacity-60 sm:w-auto"
                 >
                   {sending ? t.sending : t.submit}
                 </button>
